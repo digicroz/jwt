@@ -1,431 +1,206 @@
-// import { describe, it, expect, beforeEach } from "vitest";
-// import { jwtVerify, jwtSign, jwtDecode } from "../jwt/index.js";
-// import { JwtErrorType } from "../types/jwt.types.js";
-// import { isValidTokenStructure } from "../utils/timingSafe.js";
-
-// describe("JWT Package", () => {
-//   const secret = "my-super-secret-key";
-//   const payload = {
-//     userId: "user-123",
-//     email: "user@example.com",
-//     role: "admin",
-//   };
-
-//   describe("jwtSign", () => {
-//     it("should sign a token with basic payload", async () => {
-//       const result = await jwtSign(payload, secret);
-
-//       expect(result.status).toBe("success");
-//       if (result.status === "success") {
-//         expect(typeof result.result).toBe("string");
-//         expect(result.result.split(".").length).toBe(3);
-//       }
-//     });
-
-//     it("should sign token with expiresIn option", async () => {
-//       const result = await jwtSign(payload, secret, { expiresIn: "1h" });
-
-//       expect(result.status).toBe("success");
-//       if (result.status === "success") {
-//         expect(typeof result.result).toBe("string");
-//       }
-//     });
-
-//     it("should sign token with all common options", async () => {
-//       const result = await jwtSign(payload, secret, {
-//         expiresIn: "24h",
-//         issuer: "my-app",
-//         subject: "user-auth",
-//         audience: "my-api",
-//         algorithm: "HS256",
-//       });
-
-//       expect(result.status).toBe("success");
-//       if (result.status === "success") {
-//         expect(typeof result.result).toBe("string");
-//       }
-//     });
-
-//     it("should handle invalid payload", async () => {
-//       const result = await jwtSign(null as any, secret);
-
-//       expect(result.status).toBe("error");
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.INVALID_TOKEN);
-//       }
-//     });
-
-//     it("should handle invalid secret", async () => {
-//       const result = await jwtSign(payload, null as any);
-
-//       expect(result.status).toBe("error");
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.INVALID_SECRET);
-//       }
-//     });
-
-//     it("should support Buffer as secret", async () => {
-//       const bufferSecret = Buffer.from(secret);
-//       const result = await jwtSign(payload, bufferSecret);
-
-//       expect(result.status).toBe("success");
-//       if (result.status === "success") {
-//         expect(typeof result.result).toBe("string");
-//       }
-//     });
-
-//     it("should handle sign errors gracefully", async () => {
-//       const result = await jwtSign(payload, secret, {
-//         algorithm: "RS256" as any,
-//       });
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.SIGNING_FAILED);
-//       }
-//     });
-//   });
-
-//   describe("jwtVerify", () => {
-//     let validToken: string;
-
-//     beforeEach(async () => {
-//       const signResult = await jwtSign(payload, secret);
-//       if (signResult.status === "success") {
-//         validToken = signResult.result;
-//       }
-//     });
-
-//     it("should verify a valid token", async () => {
-//       const result = await jwtVerify(validToken, secret);
-
-//       expect(result.status).toBe("success");
-//       if (result.status === "success") {
-//         expect(result.result.userId).toBe(payload.userId);
-//         expect(result.result.email).toBe(payload.email);
-//         expect(result.result.role).toBe(payload.role);
-//       }
-//     });
-
-//     it("should verify with generic type parameter", async () => {
-//       interface CustomPayload extends Record<string, unknown> {
-//         userId: string;
-//         email: string;
-//         role: string;
-//       }
-
-//       const result = await jwtVerify<CustomPayload>(validToken, secret);
-
-//       expect(result.status).toBe("success");
-//       if (result.status === "success") {
-//         const typedData: CustomPayload = result.result;
-//         expect(typedData.userId).toBe(payload.userId);
-//       }
-//     });
-
-//     it("should reject token with wrong secret", async () => {
-//       const result = await jwtVerify(validToken, "wrong-secret");
-
-//       expect(result.status).toBe("error");
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.INVALID_TOKEN);
-//       }
-//     });
-
-//     it("should handle expired tokens", async () => {
-//       const expiredSignResult = await jwtSign(payload, secret, {
-//         expiresIn: "-1h",
-//       });
-
-//       if (expiredSignResult.status === "success") {
-//         const result = await jwtVerify(expiredSignResult.result, secret);
-
-//         expect(result.status).toBe("error");
-//         if (result.status === "error") {
-//           expect(result.error.code).toBe(JwtErrorType.EXPIRED_TOKEN);
-//         }
-//       }
-//     });
-
-//     it("should ignore expiration when requested", async () => {
-//       const expiredSignResult = await jwtSign(payload, secret, {
-//         expiresIn: "-1h",
-//       });
-
-//       if (expiredSignResult.status === "success") {
-//         const result = await jwtVerify(expiredSignResult.result, secret, {
-//           ignoreExpiration: true,
-//         });
-//         expect(result.status).toBe("success");
-//       }
-//     });
-
-//     it("should handle malformed tokens", async () => {
-//       const result = await jwtVerify("not.a.valid.token.string", secret);
-
-//       expect(result.status).toBe("error");
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.MALFORMED_TOKEN);
-//       }
-//     });
-
-//     it("should handle empty token", async () => {
-//       const result = await jwtVerify("", secret);
-
-//       expect(result.status).toBe("error");
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.INVALID_TOKEN);
-//       }
-//     });
-
-//     it("should handle null token", async () => {
-//       const result = await jwtVerify(null as any, secret);
-
-//       expect(result.status).toBe("error");
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.INVALID_TOKEN);
-//       }
-//     });
-
-//     it("should handle invalid secret", async () => {
-//       const result = await jwtVerify(validToken, null as any);
-
-//       expect(result.status).toBe("error");
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.INVALID_SECRET);
-//       }
-//     });
-
-//     it("should support Buffer as secret", async () => {
-//       const bufferSecret = Buffer.from(secret);
-//       const result = await jwtVerify(validToken, bufferSecret);
-//       expect(result.status).toBe("success");
-//     });
-
-//     it("should verify with custom options", async () => {
-//       const tokenWithIssuer = await jwtSign(payload, secret, {
-//         issuer: "test-issuer",
-//       });
-
-//       if (tokenWithIssuer.status === "success") {
-//         const result = await jwtVerify(tokenWithIssuer.result, secret, {
-//           issuer: "test-issuer",
-//         });
-//         expect(result.status).toBe("success");
-//       }
-//     });
-
-//     it("should reject token with wrong issuer", async () => {
-//       const tokenWithIssuer = await jwtSign(payload, secret, {
-//         issuer: "test-issuer",
-//       });
-
-//       if (tokenWithIssuer.status === "success") {
-//         const result = await jwtVerify(tokenWithIssuer.result, secret, {
-//           issuer: "wrong-issuer",
-//         });
-//         expect(result.status).toBe("error");
-//       }
-//     });
-
-//     it("should handle different JWT error types correctly", async () => {
-//       const expiredToken = await jwtSign(payload, secret, { expiresIn: "-1s" });
-//       if (expiredToken.status === "error") return;
-
-//       const result = await jwtVerify(expiredToken.result, secret);
-//       expect(result.status).toBe("error");
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.EXPIRED_TOKEN);
-//         expect(result.error.message).toBeTruthy();
-//       }
-//     });
-//   });
-
-//   describe("jwtDecode", () => {
-//     let validToken: string;
-
-//     beforeEach(async () => {
-//       const signResult = await jwtSign(payload, secret);
-//       if (signResult.status === "success") {
-//         validToken = signResult.result;
-//       }
-//     });
-
-//     it("should decode a token without verification", () => {
-//       const result = jwtDecode(validToken);
-
-//       expect(result.status).toBe("success");
-//       if (result.status === "success") {
-//         expect(result.result.userId).toBe(payload.userId);
-//         expect(result.result.email).toBe(payload.email);
-//       }
-//     });
-
-//     it("should decode token with generic type", () => {
-//       interface CustomPayload extends Record<string, unknown> {
-//         userId: string;
-//         email: string;
-//         role: string;
-//       }
-
-//       const result = jwtDecode<CustomPayload>(validToken);
-
-//       expect(result.status).toBe("success");
-//       if (result.status === "success") {
-//         const typedData: CustomPayload = result.result;
-//         expect(typedData.role).toBe(payload.role);
-//       }
-//     });
-
-//     it("should handle malformed tokens", () => {
-//       const result = jwtDecode("not.a.valid.token");
-
-//       expect(result.status).toBe("error");
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.MALFORMED_TOKEN);
-//       }
-//     });
-
-//     it("should handle empty token", () => {
-//       const result = jwtDecode("");
-
-//       expect(result.status).toBe("error");
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.INVALID_TOKEN);
-//       }
-//     });
-
-//     it("should handle null token", () => {
-//       const result = jwtDecode(null as any);
-
-//       expect(result.status).toBe("error");
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.INVALID_TOKEN);
-//       }
-//     });
-//   });
-
-//   describe("Token Structure Validation", () => {
-//     let validToken: string;
-
-//     beforeEach(async () => {
-//       const signResult = await jwtSign(payload, secret);
-//       if (signResult.status === "success") {
-//         validToken = signResult.result;
-//       }
-//     });
-
-//     it("should validate correct token structure", () => {
-//       expect(isValidTokenStructure(validToken)).toBe(true);
-//     });
-
-//     it("should reject malformed tokens", () => {
-//       expect(isValidTokenStructure("invalid")).toBe(false);
-//       expect(isValidTokenStructure("a.b.c.d")).toBe(false);
-//       expect(isValidTokenStructure("a.b")).toBe(false);
-//     });
-
-//     it("should reject non-string input", () => {
-//       expect(isValidTokenStructure(null as any)).toBe(false);
-//       expect(isValidTokenStructure(undefined as any)).toBe(false);
-//     });
-//   });
-
-//   describe("Integration", () => {
-//     it("should sign, verify, and decode in sequence", async () => {
-//       const signResult = await jwtSign(payload, secret, { expiresIn: "1h" });
-//       expect(signResult.status).toBe("success");
-//       if (signResult.status === "error") return;
-
-//       const token = signResult.result;
-
-//       const verifyResult = await jwtVerify(token, secret);
-//       expect(verifyResult.status).toBe("success");
-//       if (verifyResult.status === "error") return;
-//       expect(verifyResult.result.userId).toBe(payload.userId);
-
-//       const decodeResult = jwtDecode(token);
-//       expect(decodeResult.status).toBe("success");
-//       if (decodeResult.status === "error") return;
-//       expect(decodeResult.result.userId).toBe(payload.userId);
-//     });
-
-//     it("should handle multiple tokens independently", async () => {
-//       const payload1 = { userId: "user1", role: "admin" };
-//       const payload2 = { userId: "user2", role: "user" };
-
-//       const token1 = await jwtSign(payload1, secret);
-//       const token2 = await jwtSign(payload2, secret);
-
-//       expect(token1.status).toBe("success");
-//       expect(token2.status).toBe("success");
-//       if (token1.status === "error" || token2.status === "error") return;
-
-//       const verify1 = await jwtVerify(token1.result, secret);
-//       const verify2 = await jwtVerify(token2.result, secret);
-
-//       expect(verify1.status).toBe("success");
-//       expect(verify2.status).toBe("success");
-//       if (verify1.status === "error" || verify2.status === "error") return;
-
-//       expect(verify1.result.userId).toBe("user1");
-//       expect(verify2.result.userId).toBe("user2");
-//     });
-
-//     it("should handle rapid sequential operations", async () => {
-//       const operations = [];
-
-//       for (let i = 0; i < 10; i++) {
-//         const p = { userId: `user${i}` };
-//         const signPromise = jwtSign(p, secret).then((signResult) => {
-//           if (signResult.status === "success") {
-//             return jwtVerify(signResult.result, secret).then((r) => r);
-//           }
-//           return signResult as any;
-//         });
-//         operations.push(signPromise);
-//       }
-
-//       const results = await Promise.all(operations);
-//       expect(results.every((r) => r.status === "success")).toBe(true);
-//     });
-//   });
-
-//   describe("Type Narrowing", () => {
-//     it("should narrow success result", async () => {
-//       const result = await jwtSign(payload, secret);
-
-//       if (result.status === "success") {
-//         const token = result.result;
-//         expect(typeof token).toBe("string");
-//         expect(token.split(".").length).toBe(3);
-//       }
-//     });
-
-//     it("should narrow error result", async () => {
-//       const result = await jwtSign(null as any, secret);
-
-//       if (result.status === "error") {
-//         const error = result.error;
-//         expect(error.message).toBeTruthy();
-//         expect(error.code).toBeTruthy();
-//       }
-//     });
-
-//     it("should narrow async verify result", async () => {
-//       const token = await jwtSign(payload, secret);
-//       if (token.status === "success") {
-//         const result = await jwtVerify(token.result, secret);
-//         if (result.status === "success") {
-//           expect(result.result.userId).toBe(payload.userId);
-//           expect(result.result.email).toBe(payload.email);
-//         }
-//       }
-//     });
-
-//     it("should narrow async error result", async () => {
-//       const result = await jwtVerify("invalid.token.here", secret);
-//       if (result.status === "error") {
-//         expect(result.error.code).toBe(JwtErrorType.MALFORMED_TOKEN);
-//       }
-//     });
-//   });
-// });
+import jwt from "jsonwebtoken"
+import { describe, expect, it } from "vitest"
+
+import { JwtErrorType, type JwtPayload } from "../types/jwt.types.js"
+import { jwtDecode, jwtSign, jwtVerify } from "./index.js"
+
+const secret = "a-test-secret-of-at-least-32-characters"
+const payload = { userId: "user-123", role: "admin" }
+
+const sign = async (
+  options?: Parameters<typeof jwtSign>[0]["options"],
+  body: JwtPayload = payload,
+) => {
+  const res = await jwtSign({ payload: body, secret, options })
+  if (res.status === "error") throw new Error(res.error.message)
+  return res.result
+}
+
+const error = (code: JwtErrorType) => ({ status: "error", error: { code } })
+
+const encode = (value: object) =>
+  Buffer.from(JSON.stringify(value)).toString("base64url")
+
+const unsignedToken = `${encode({ alg: "none", typ: "JWT" })}.${encode(payload)}.`
+
+describe("jwtSign", () => {
+  it("signs with HS256 by default and applies the options", async () => {
+    const token = await sign({ expiresIn: "1h", issuer: "app", subject: "s" })
+    const decoded = jwt.verify(token, secret, { complete: true })
+    expect(decoded.header.alg).toBe("HS256")
+    expect(decoded.payload).toMatchObject({ ...payload, iss: "app", sub: "s" })
+  })
+
+  it("rejects a payload that is not an object", async () => {
+    const res = await jwtSign({ payload: null as never, secret })
+    expect(res).toMatchObject(error(JwtErrorType.INVALID_TOKEN))
+  })
+
+  it("rejects a missing secret", async () => {
+    for (const bad of ["", null as never]) {
+      expect(await jwtSign({ payload, secret: bad })).toMatchObject(
+        error(JwtErrorType.INVALID_SECRET),
+      )
+    }
+  })
+
+  it("returns an error instead of throwing when signing fails", async () => {
+    const res = await jwtSign({
+      payload,
+      secret,
+      options: { algorithm: "RS256" },
+    })
+    expect(res).toMatchObject(error(JwtErrorType.SIGNING_FAILED))
+  })
+})
+
+describe("jwtVerify", () => {
+  it("returns the payload of a valid token", async () => {
+    const res = await jwtVerify({ token: await sign(), secret })
+    expect(res).toMatchObject({ status: "success", result: payload })
+  })
+
+  it("accepts a Buffer secret", async () => {
+    const res = await jwtVerify({
+      token: await sign(),
+      secret: Buffer.from(secret),
+    })
+    expect(res.status).toBe("success")
+  })
+
+  it("rejects a wrong secret and a changed payload", async () => {
+    const token = await sign()
+    const [header, , signature] = token.split(".")
+    const forged = `${header}.${encode({ role: "owner" })}.${signature}`
+    expect(await jwtVerify({ token, secret: "wrong" })).toMatchObject(
+      error(JwtErrorType.INVALID_TOKEN),
+    )
+    expect(await jwtVerify({ token: forged, secret })).toMatchObject(
+      error(JwtErrorType.INVALID_TOKEN),
+    )
+  })
+
+  it("accepts only HS256 unless told otherwise", async () => {
+    const token = await sign({ algorithm: "HS512" })
+    const rejected = error(JwtErrorType.INVALID_TOKEN)
+
+    expect(await jwtVerify({ token, secret })).toMatchObject(rejected)
+    expect(
+      await jwtVerify({ token, secret, options: { algorithms: undefined } }),
+    ).toMatchObject(rejected)
+    expect(
+      await jwtVerify({ token, secret, options: { algorithms: ["HS512"] } }),
+    ).toMatchObject({ status: "success" })
+  })
+
+  it("rejects an unsigned token", async () => {
+    expect(await jwtVerify({ token: unsignedToken, secret })).toMatchObject(
+      error(JwtErrorType.INVALID_TOKEN),
+    )
+  })
+
+  it("reports an expired token, unless expiry is ignored", async () => {
+    const token = await sign({ expiresIn: "-1h" })
+    expect(await jwtVerify({ token, secret })).toMatchObject(
+      error(JwtErrorType.EXPIRED_TOKEN),
+    )
+    expect(
+      await jwtVerify({ token, secret, options: { ignoreExpiration: true } }),
+    ).toMatchObject({ status: "success" })
+  })
+
+  it("rejects a token that is not valid yet", async () => {
+    const token = await sign({ notBefore: "1h" })
+    expect(await jwtVerify({ token, secret })).toMatchObject(
+      error(JwtErrorType.INVALID_TOKEN),
+    )
+  })
+
+  it("checks the issuer", async () => {
+    const token = await sign({ issuer: "app" })
+    expect(
+      await jwtVerify({ token, secret, options: { issuer: "app" } }),
+    ).toMatchObject({ status: "success" })
+    expect(
+      await jwtVerify({ token, secret, options: { issuer: "other" } }),
+    ).toMatchObject(error(JwtErrorType.INVALID_TOKEN))
+  })
+
+  it("rejects empty, missing and malformed tokens", async () => {
+    for (const token of ["", null as never]) {
+      expect(await jwtVerify({ token, secret })).toMatchObject(
+        error(JwtErrorType.INVALID_TOKEN),
+      )
+    }
+    for (const token of ["invalid.token.here", "a.b.c.d"]) {
+      expect(await jwtVerify({ token, secret })).toMatchObject(
+        error(JwtErrorType.MALFORMED_TOKEN),
+      )
+    }
+  })
+
+  it("rejects a missing secret", async () => {
+    expect(
+      await jwtVerify({ token: await sign(), secret: null as never }),
+    ).toMatchObject(error(JwtErrorType.INVALID_SECRET))
+  })
+
+  it("rejects a payload that is not an object", async () => {
+    const token = jwt.sign(JSON.stringify("text"), secret)
+    expect(await jwtVerify({ token, secret })).toMatchObject(
+      error(JwtErrorType.INVALID_TOKEN),
+    )
+  })
+})
+
+describe("jwtVerify with a schema", () => {
+  const schema = {
+    safeParse: (value: unknown) => {
+      const { userId } = value as { userId?: unknown }
+      return typeof userId === "string"
+        ? { success: true as const, data: { userId } }
+        : { success: false as const }
+    },
+  }
+
+  it("returns what the schema returns, typed by it", async () => {
+    const res = await jwtVerify({ token: await sign(), secret, schema })
+    expect(res).toMatchObject({ status: "success" })
+    if (res.status === "success") {
+      const userId: string = res.result.userId
+      expect(res.result).toEqual({ userId })
+    }
+  })
+
+  it("rejects a payload that does not match", async () => {
+    const token = await sign({}, { userId: 1 })
+    expect(await jwtVerify({ token, secret, schema })).toMatchObject(
+      error(JwtErrorType.INVALID_TOKEN),
+    )
+  })
+})
+
+describe("jwtDecode", () => {
+  it("returns the payload without checking the signature", () => {
+    expect(jwtDecode({ token: unsignedToken })).toMatchObject({
+      status: "success",
+      result: payload,
+    })
+  })
+
+  it("rejects empty and malformed tokens", () => {
+    expect(jwtDecode({ token: "" })).toMatchObject(
+      error(JwtErrorType.INVALID_TOKEN),
+    )
+    expect(jwtDecode({ token: "a.b.c.d" })).toMatchObject(
+      error(JwtErrorType.MALFORMED_TOKEN),
+    )
+  })
+
+  it("rejects a payload that is not an object", () => {
+    const token = jwt.sign(JSON.stringify("text"), secret)
+    expect(jwtDecode({ token })).toMatchObject(
+      error(JwtErrorType.INVALID_TOKEN),
+    )
+  })
+})

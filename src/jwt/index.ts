@@ -6,21 +6,26 @@ import {
   type JwtVerifyOptions,
   type JwtSignOptions,
   type JwtDecodeOptions,
+  type JwtPayloadSchema,
 } from "../types/jwt.types.js"
 import { stdResponse } from "@digicroz/js-kit/std-response"
-import { isValidTokenStructure } from "../utils/timingSafe.js"
+import { isValidTokenStructure } from "../utils/tokenStructure.js"
 
-type TJwtVerifyProps = {
+type TJwtVerifyProps<T> = {
   token: string
   secret: string | Buffer
+  /** Only HS256 tokens are accepted unless `algorithms` says otherwise. */
   options?: JwtVerifyOptions
+  /** Without it, `T` is only a cast: the payload's shape is not checked. */
+  schema?: JwtPayloadSchema<T>
 }
 
 export async function jwtVerify<T extends JwtPayload = JwtPayload>({
   token,
   secret,
   options,
-}: TJwtVerifyProps): Promise<JwtResult<T>> {
+  schema,
+}: TJwtVerifyProps<T>): Promise<JwtResult<T>> {
   try {
     if (!token || typeof token !== "string") {
       return stdResponse.error(
@@ -47,7 +52,7 @@ export async function jwtVerify<T extends JwtPayload = JwtPayload>({
       jwt.verify(
         token,
         secret,
-        options || {},
+        { ...options, algorithms: options?.algorithms ?? ["HS256"] },
         (err: Error | null, decoded: unknown) => {
           if (err) {
             reject(err)
@@ -59,6 +64,16 @@ export async function jwtVerify<T extends JwtPayload = JwtPayload>({
         },
       )
     })
+
+    if (schema) {
+      const parsed = schema.safeParse(payload)
+      return parsed.success
+        ? stdResponse.success(parsed.data)
+        : stdResponse.error(
+            JwtErrorType.INVALID_TOKEN,
+            "payload does not match the schema",
+          )
+    }
 
     return stdResponse.success(payload)
   } catch (error) {

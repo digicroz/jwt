@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isValidTokenStructure } from "../utils/timingSafe.ts";
+import { isValidTokenStructure } from "./tokenStructure.js";
 
 describe("Token Structure Validation", () => {
   describe("isValidTokenStructure", () => {

@@ -1,7 +1,7 @@
 {
   "name": "@digicroz/jwt",
   "version": "1.0.6",
-  "description": "Production-grade JWT utilities with complete type safety, timing-safe verification, and error handling without throwing. Fully typed, tested, and optimized for modern TypeScript projects.",
+  "description": "Production-grade JWT utilities with complete type safety, algorithm pinning, and error handling without throwing. Fully typed, tested, and optimized for modern TypeScript projects.",
   "keywords": [
     "jwt",
     "json-web-token",
@@ -59,11 +59,11 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "https://github.com/digicroz/js-kit.git"
+    "url": "https://github.com/digicroz/jwt.git"
   },
-  "homepage": "https://github.com/digicroz/js-kit#readme",
+  "homepage": "https://github.com/digicroz/jwt#readme",
   "bugs": {
-    "url": "https://github.com/digicroz/js-kit/issues"
+    "url": "https://github.com/digicroz/jwt/issues"
   },
   "author": {
     "name": "Adarsh Hatkar",
@@ -89,7 +89,7 @@
     "release:patch": "npm version patch",
     "postversion": "git push && git push --tags && npm publish",
     "link": "npm run build && npm link",
-    "unlink": "npm unlink -g @digicroz/js-kit"
+    "unlink": "npm unlink -g @digicroz/jwt"
   },
   "dependencies": {
     "@digicroz/js-kit": "^1.0.14",

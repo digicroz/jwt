@@ -27,6 +27,13 @@ export interface JwtVerifyOptions extends VerifyOptions {
   debug?: boolean
 }
 
+/** Checks a verified payload at runtime. Any zod object schema fits. */
+export interface JwtPayloadSchema<T> {
+  safeParse(
+    payload: unknown,
+  ): { success: true; data: T } | { success: false; data?: undefined }
+}
+
 export type JwtSignOptions = SignOptions
 
 export type JwtDecodeOptions = DecodeOptions
