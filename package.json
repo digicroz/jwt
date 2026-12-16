@@ -92,7 +92,7 @@
     "unlink": "npm unlink -g @digicroz/jwt"
   },
   "dependencies": {
-    "@digicroz/js-kit": "^1.0.14",
+    "@digicroz/js-kit": "^1.0.22",
     "jsonwebtoken": "^9.0.3"
   },
   "devDependencies": {
